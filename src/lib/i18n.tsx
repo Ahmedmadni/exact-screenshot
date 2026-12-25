@@ -132,6 +132,7 @@ const DICTS: Record<UILanguage, Dict> = { en, ar };
 
 interface I18nValue {
   lang: UILanguage;
+  ready: boolean;
   dir: Direction;
   setLang: (lang: UILanguage) => void;
   t: (key: string) => string;
@@ -141,10 +142,16 @@ const I18nContext = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<UILanguage>("en");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY) as UILanguage | null;
-    if (stored === "ar" || stored === "en") setLangState(stored);
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === "ar" || stored === "en") setLangState(stored);
+    } catch {
+      // Continue with English if browser storage is unavailable.
+    }
+    setReady(true);
   }, []);
 
   const dir: Direction = lang === "ar" ? "rtl" : "ltr";
@@ -156,7 +163,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((next: UILanguage) => {
     setLangState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
+    try { window.localStorage.setItem(STORAGE_KEY, next); } catch {
+      // The current page can still switch languages without durable storage.
+    }
   }, []);
 
   useEffect(() => {
@@ -175,7 +184,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback((key: string) => DICTS[lang][key] ?? DICTS.en[key] ?? key, [lang]);
 
-  const value = useMemo(() => ({ lang, dir, setLang, t }), [lang, dir, setLang, t]);
+  const value = useMemo(() => ({ lang, ready, dir, setLang, t }), [lang, ready, dir, setLang, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

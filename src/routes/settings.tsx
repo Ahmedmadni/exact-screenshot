@@ -28,7 +28,7 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { lang, setLang } = useI18n();
+  const { lang, ready, setLang } = useI18n();
 
   return (
     <AppShell>
@@ -44,8 +44,8 @@ function SettingsPage() {
           <p className="text-sm text-muted-foreground">Arabic switches the whole interface to right-to-left.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant={lang === "en" ? "default" : "outline"} onClick={() => setLang("en")}>English</Button>
-          <Button variant={lang === "ar" ? "default" : "outline"} onClick={() => setLang("ar")}>العربية</Button>
+          <Button disabled={!ready} variant={lang === "en" ? "default" : "outline"} onClick={() => setLang("en")}>English</Button>
+          <Button disabled={!ready} variant={lang === "ar" ? "default" : "outline"} onClick={() => setLang("ar")}>العربية</Button>
         </div>
       </section>
 

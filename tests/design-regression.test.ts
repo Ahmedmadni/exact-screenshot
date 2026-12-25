@@ -1292,3 +1292,14 @@ describe("design integrity", () => {
     expect(changed.elements.filter((element) => element.id === "manual-note")).toHaveLength(1);
   });
 });
+
+describe("Arabic interface dictionary", () => {
+  test("loads the reviewed dictionary; unmatched user phrases are left unchanged", async () => {
+    const { AR_UI_DICTIONARY } = await import("../src/lib/i18n-ar-dictionary");
+    const { compileDictionary, translatePhrase } = await import("../src/lib/i18n-dom");
+    const compiled = compileDictionary(AR_UI_DICTIONARY);
+    expect(translatePhrase(compiled, "Workspace settings")).toBe("إعدادات مساحة العمل");
+    expect(translatePhrase(compiled, "Interface language")).toBe("لغة الواجهة");
+    expect(translatePhrase(compiled, "Client-authored quarterly results")).toBeNull();
+  });
+});

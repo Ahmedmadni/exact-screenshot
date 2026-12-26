@@ -67,10 +67,11 @@ function BrandMark() {
 }
 
 function LanguageToggle() {
-  const { lang, setLang } = useI18n();
+  const { lang, ready, setLang } = useI18n();
   return (
     <button
       type="button"
+      disabled={!ready}
       onClick={() => setLang(lang === "en" ? "ar" : "en")}
       className="focus-ring flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
     >

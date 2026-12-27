@@ -9,7 +9,7 @@ import { applyLayout, buildLayout, contentFromSlide } from "../src/lib/editor/la
 import { imageTreatmentOverlay } from "../src/lib/editor/image-treatment";
 import { imageCropControls, imageCropCss, imageCropFocalPreset, imageCropFromControls, imageCropPptx, normalizeImageCrop } from "../src/lib/editor/image-crop";
 import { canStartEditorGesture, isActiveEditorPointer } from "../src/lib/editor/pointer-gesture";
-import { moveItemByStep } from "../src/lib/editor/slide-order";
+import { moveItemByStep, restoreDeletedItem } from "../src/lib/editor/slide-order";
 import { encodeBrowserDatabase, decodeBrowserDatabase } from "../src/lib/data/storage-codec";
 import { assertWorkspaceBackupSize, createWorkspaceBackup, parseWorkspaceBackup, withRecoveryPresentation } from "../src/lib/data/workspace-backup";
 import type { Database } from "../src/lib/data/store";
@@ -552,6 +552,25 @@ describe("design integrity", () => {
     expect(new Set(movedUp).size).toBe(4);
   });
 
+
+  test("deletion undo restores only the deleted slide and retains subsequent changes", () => {
+    const a = { id: "a", text: "old" };
+    const b = { id: "b", text: "deleted" };
+    const c = { id: "c", text: "untouched" };
+    const before = [a, b, c];
+    const edited = { ...a, text: "new edit" };
+    const added = { id: "d", text: "new slide" };
+    const current = [edited, added, c];
+    const restored = restoreDeletedItem(current, before, 1);
+    expect(restored).toEqual([edited, added, b, c]);
+    expect(restored[0]).toBe(edited);
+    expect(current).toEqual([edited, added, c]);
+    expect(restoreDeletedItem(restored, before, 1)).toBe(restored);
+
+    // A later deletion must not be undone by the older toast.
+    expect(restoreDeletedItem([edited, added], before, 1)).toEqual([edited, b, added]);
+    expect(restoreDeletedItem([added], before, 1)).toEqual([added, b]);
+  });
 
   test("touch edit gestures exclude secondary fingers and mismatched pointer events", () => {
     expect(canStartEditorGesture({ pointerId: 1, isPrimary: true, button: 0 })).toBe(true);

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uid } from "@/lib/data/store";
 import { buildLayout, contentFromSlide } from "@/lib/editor/layouts";
-import { moveItemByStep } from "@/lib/editor/slide-order";
+import { moveItemByStep, restoreDeletedItem } from "@/lib/editor/slide-order";
 import type { PresentationThemeOverrides, Slide } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SlideThumb } from "./slide-renderer";
@@ -178,7 +178,13 @@ export function SlideRail({
                   <Copy className="size-3" />
                 </button>
                 {slides.length > 1 && (
-                  <button className="flex size-8 items-center justify-center rounded border border-border bg-background/95 text-foreground shadow-sm hover:text-destructive lg:size-6" aria-label="Delete slide" onClick={(e) => { e.stopPropagation(); const before = slides; const wasActive = api.activeId; const next = slides.filter((x) => x.id !== s.id); api.commit(next); if (s.id === api.activeId) api.setActiveId(next[Math.max(0, i - 1)]!.id); toast("Slide deleted", { action: { label: "Undo", onClick: () => { api.commit(before); api.setActiveId(s.id === wasActive ? s.id : wasActive); } } }); }}>
+                  <button className="flex size-8 items-center justify-center rounded border border-border bg-background/95 text-foreground shadow-sm hover:text-destructive lg:size-6" aria-label="Delete slide" onClick={(e) => { e.stopPropagation(); const before = slides; const wasActive = api.activeId; const next = slides.filter((x) => x.id !== s.id); api.commit(next); if (s.id === api.activeId) api.setActiveId(next[Math.max(0, i - 1)]!.id); toast("Slide deleted", { action: { label: "Undo", onClick: () => {
+                      const latest = api.snapshot();
+                      const restored = restoreDeletedItem(latest, before, i);
+                      if (restored === latest) return;
+                      api.commit(restored);
+                      if (s.id === wasActive) api.setActiveId(s.id);
+                    } } }); }}>
                     <Trash2 className="size-3" />
                   </button>
                 )}

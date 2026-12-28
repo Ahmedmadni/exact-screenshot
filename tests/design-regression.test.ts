@@ -1322,3 +1322,30 @@ describe("Arabic interface dictionary", () => {
     expect(translatePhrase(compiled, "Client-authored quarterly results")).toBeNull();
   });
 });
+
+
+describe("maintained spreadsheet reader", () => {
+  test("uses the pinned SheetJS CE release and imports ordinary xlsx and xls files", async () => {
+    const xlsx = await import("xlsx");
+    const { readFinancialWorkbook } = await import("../src/lib/editor/financial-import");
+    expect(xlsx.version).toBe("0.20.3");
+    for (const format of ["xlsx", "xls"] as const) {
+      const book = xlsx.utils.book_new();
+      xlsx.utils.book_append_sheet(book, xlsx.utils.aoa_to_sheet([
+        ["الفترة", "Actual", "Budget"],
+        ["يناير", 1234, 1200],
+        ["فبراير", 5678, 5600],
+      ]), "Metrics");
+      const bytes = xlsx.write(book, { type: "array", bookType: format });
+      const sheets = await readFinancialWorkbook(new File([bytes], `sales.${format}`));
+      expect(sheets).toEqual([{ name: "Metrics", rows: [
+        ["الفترة", "Actual", "Budget"],
+        ["يناير", "1234", "1200"],
+        ["فبراير", "5678", "5600"],
+      ] }]);
+      const chart = importedRowsToChart(sheets[0]!.rows);
+      expect(chart.ok).toBe(true);
+      if (chart.ok) expect(chart.value.series[0]!.values).toEqual([1234, 5678]);
+    }
+  });
+});

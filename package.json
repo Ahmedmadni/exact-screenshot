@@ -74,7 +74,7 @@
     "pptxgenjs": "^4.0.1",
     "@supabase/supabase-js": "^2.117.2",
     "pdfjs-dist": "^6.3.289",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "jszip": "^3.10.2"
   },
   "devDependencies": {
